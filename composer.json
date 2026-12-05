@@ -1,0 +1,29 @@
+{
+  "name": "informaticauco/simplesamlphp-sandbox",
+  "description": "Disposable SimpleSAMLphp 2.x node, IdP and SP against itself, for module development and CI",
+  "type": "project",
+  "license": "EUPL-1.2",
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\SimpleSAML\\Sandbox\\": "tests/"
+    }
+  },
+  "require": {
+    "php": ">=8.3"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^12.5 || ^13.0",
+    "simplesamlphp/simplesamlphp": "^2.5",
+    "simplesamlphp/simplesamlphp-test-framework": "^1.11",
+    "squizlabs/php_codesniffer": "^4.0"
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "phpstan/extension-installer": true,
+      "simplesamlphp/composer-module-installer": true,
+      "simplesamlphp/composer-xmlprovider-installer": true
+    }
+  }
+}
