@@ -54,14 +54,14 @@ jobs:
         run: |
           docker run -d --name sandbox -p 8080:80 sandbox:test
           timeout 120 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" sandbox)" = healthy ]; do sleep 2; done'
-          ./tests/smoke.sh
+          docker exec sandbox smoke
 
       - name: Smoke test with overrides
         run: |
           docker rm -f sandbox
           docker run -d --name sandbox -p 8080:80 -v "$PWD/tests/fixtures/overrides:/overrides:ro" sandbox:test
           timeout 120 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" sandbox)" = healthy ]; do sleep 2; done'
-          SMOKE_USER=override SMOKE_PASSWORD=overridepass ./tests/smoke.sh
+          docker exec -e SMOKE_USER=override -e SMOKE_PASSWORD=overridepass sandbox smoke
 
       - name: Sandbox logs
         if: failure()
