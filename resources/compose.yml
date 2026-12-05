@@ -1,0 +1,13 @@
+# Started by bin/sandbox, which sets the variables.
+services:
+  sandbox:
+    image: ${SANDBOX_IMAGE}
+    ports:
+      - ${SANDBOX_PORT}:80
+    environment:
+      SSP_MODULES: ${SSP_MODULES}
+      SSP_BASEURL: ${SSP_BASEURL}
+    volumes:
+      # Not read-only: Docker must create the mount point of the next line under vendor/.
+      - .:/app
+      - .:/app/vendor/simplesamlphp/simplesamlphp/modules/${SANDBOX_MODULE}:ro

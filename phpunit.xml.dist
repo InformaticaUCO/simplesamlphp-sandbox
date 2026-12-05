@@ -9,6 +9,7 @@
     <testsuites>
         <testsuite name="sandbox">
             <directory>tests</directory>
+            <exclude>tests/fixtures</exclude>
         </testsuite>
     </testsuites>
 </phpunit>

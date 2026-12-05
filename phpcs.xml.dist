@@ -4,6 +4,7 @@
 
     <file>sandbox</file>
     <file>tests</file>
+    <exclude-pattern>tests/fixtures/module/vendor/*</exclude-pattern>
 
     <rule ref="PSR12"/>
     <rule ref="vendor/simplesamlphp/simplesamlphp-test-framework/phpcs-simplesamlphp.xml"/>

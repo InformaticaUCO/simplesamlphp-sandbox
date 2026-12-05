@@ -1,0 +1,13 @@
+# Composer only needs bin/sandbox and resources/: the image is built from the rest.
+/.dockerignore export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/Dockerfile export-ignore
+/composer.lock export-ignore
+/mise.toml export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/sandbox export-ignore
+/tests export-ignore

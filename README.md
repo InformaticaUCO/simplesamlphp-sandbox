@@ -23,17 +23,18 @@ Without a module mounted, it runs the SimpleSAMLphp bundled in the image (see `S
 
 ## With your module
 
-Run `composer install` in the module first. The sandbox then runs the SimpleSAMLphp in the module's `vendor/`, the version its `composer.lock` pins, with the module's dependencies already autoloaded.
-
-Copy [`examples/compose.yml`](examples/compose.yml) to the module, set the module's name and run:
-
 ```sh
-docker compose up -d --wait
+composer require --dev informaticauco/simplesamlphp-sandbox
+vendor/bin/sandbox up
 ```
+
+It runs the SimpleSAMLphp in the module's `vendor/`, the version its `composer.lock` pins, with the module's dependencies already autoloaded and the module enabled. It takes the module's name from `composer.json` and uses the image of the package's version, so `composer.lock` pins the sandbox too.
 
 The module is mounted at `vendor/simplesamlphp/simplesamlphp/modules/<name>`. That leaves an empty directory there on the host, owned by root; it is harmless.
 
-Template and route changes show up on the next request. Changes to `config/` or `metadata/` overrides need `docker compose restart`.
+Any other argument goes to `docker compose`: `vendor/bin/sandbox logs -f`, `vendor/bin/sandbox down`.
+
+Template and route changes show up on the next request. Changes to `config/` or `metadata/` overrides need `vendor/bin/sandbox restart`.
 
 ## Configuration
 
@@ -45,9 +46,18 @@ Template and route changes show up on the next request. Changes to `config/` or 
 | `SSP_LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `err`. |
 | `SSP_ROOT` | | Path of the SimpleSAMLphp to run, if neither `/app/vendor/simplesamlphp/simplesamlphp` nor the bundled one. |
 
+`vendor/bin/sandbox` also reads:
+
+| Variable | Default | |
+|---|---|---|
+| `SANDBOX_PORT` | `8080` | Port on the host. `SSP_BASEURL` follows it. |
+| `SANDBOX_PHP` | `8.4` | PHP version of the image. |
+| `SANDBOX_IMAGE` | | Image to run instead, such as one built from this repository. |
+| `SANDBOX_MODULE` | | Module name, if it does not follow from `composer.json`. |
+
 ### Overrides
 
-Mount a directory at `/overrides` with `config/` and `metadata/` subdirectories:
+Create a `sandbox/` directory in the module with `config/` and `metadata/` subdirectories. It is mounted at `/overrides`:
 
 - A file with the name of one the sandbox ships (`config.php`, `authsources.php`, `saml20-idp-hosted.php`, `saml20-idp-remote.php`, `saml20-sp-remote.php`) runs after it, with `$config` or `$metadata` in scope. Change only what you need:
 
@@ -58,6 +68,19 @@ Mount a directory at `/overrides` with `config/` and `metadata/` subdirectories:
   ```
 
 - Any other file, such as `module_mymodule.php`, is copied as is.
+
+`sandbox/compose.yml`, if it exists, is added to the sandbox's own: for more services or environment variables.
+
+```yaml
+# sandbox/compose.yml
+services:
+  sandbox:
+    environment:
+      SSP_LOG_LEVEL: debug
+    depends_on: [mariadb]
+  mariadb:
+    image: mariadb:11
+```
 
 ### PHP extensions
 
@@ -72,14 +95,14 @@ RUN docker-php-ext-install soap
 
 ```yaml
 - run: composer install
-- run: docker compose up -d --wait
-- run: docker compose exec -T sandbox smoke
+- run: vendor/bin/sandbox up
+- run: vendor/bin/sandbox smoke
 - run: tests/e2e/sandbox.sh
 ```
 
 Start it in a step, not as a job `services:` entry: services start before checkout, when neither the module nor `vendor/` exist yet.
 
-`smoke` comes with the image: a full SAML login through the local SP and IdP, which fails if your module breaks SimpleSAMLphp. `SMOKE_USER` and `SMOKE_PASSWORD` pick the user.
+`smoke` makes a full SAML login through the local SP and IdP, which fails if your module breaks SimpleSAMLphp. For another user: `vendor/bin/sandbox exec -T -e SMOKE_USER=student -e SMOKE_PASSWORD=studentpass sandbox smoke`.
 
 What to check in your module is up to you. A starting point, for a page behind the admin login:
 
@@ -105,8 +128,9 @@ grep -q 'Something the page shows' <<< "$page" || { echo "e2e: admin page not as
 
 | Tag | |
 |---|---|
-| `latest`, `php8.4` | Latest build on PHP 8.4. |
-| `php8.3` | Latest build on PHP 8.3. |
+| `<version>-php<version>` | A release, such as `1.0.0-php8.4`. `vendor/bin/sandbox` uses the one of the installed package. |
+| `latest`, `php8.4` | Latest build of `main` on PHP 8.4. |
+| `php8.3` | Latest build of `main` on PHP 8.3. |
 | `ssp<version>-php<version>` | A given bundled SimpleSAMLphp. Only matters in standalone mode. |
 
 ## Development
@@ -118,6 +142,16 @@ docker build -t simplesamlphp-sandbox .
 docker run -d --name sandbox -p 8080:80 simplesamlphp-sandbox
 docker exec sandbox smoke
 ```
+
+To try `bin/sandbox` on that image, `tests/fixtures/module` is a module that installs this repository:
+
+```sh
+cd tests/fixtures/module
+composer install
+SANDBOX_IMAGE=simplesamlphp-sandbox vendor/bin/sandbox up
+```
+
+A `vX.Y.Z` tag publishes the `X.Y.Z-php<version>` images; Packagist picks the tag up as the package's version.
 
 Coding standards come from [simplesamlphp-test-framework](https://github.com/simplesamlphp/simplesamlphp-test-framework).
 
