@@ -68,17 +68,38 @@ FROM ghcr.io/informaticauco/simplesamlphp-sandbox:php8.4
 RUN docker-php-ext-install soap
 ```
 
-## CI
+## Testing your module in CI
 
 ```yaml
 - run: composer install
 - run: docker compose up -d --wait
-- run: ./your-e2e-tests.sh
+- run: docker compose exec -T sandbox smoke
+- run: tests/e2e/sandbox.sh
 ```
 
 Start it in a step, not as a job `services:` entry: services start before checkout, when neither the module nor `vendor/` exist yet.
 
-[`tests/smoke.sh`](tests/smoke.sh) runs a full SAML login with curl and works as a template for your own checks.
+`smoke` comes with the image: a full SAML login through the local SP and IdP, which fails if your module breaks SimpleSAMLphp. `SMOKE_USER` and `SMOKE_PASSWORD` pick the user.
+
+What to check in your module is up to you. A starting point, for a page behind the admin login:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+
+base=http://localhost:8080/simplesaml
+jar=$(mktemp)
+trap 'rm -f "$jar"' EXIT
+fetch() { curl -fsS -b "$jar" -c "$jar" "$@"; }
+
+# An admin page redirects to the login form; posting the credentials lands back on the page.
+form=$(fetch -L -o /dev/null -w '%{url_effective}' "$base/module.php/mymodule/admin-page")
+page=$(fetch -L "$form" --data-urlencode username=admin --data-urlencode password=admin)
+
+grep -q 'Something the page shows' <<< "$page" || { echo "e2e: admin page not as expected" >&2; exit 1; }
+```
+
+[ucowatchdog's `tests/e2e/sandbox.sh`](https://github.com/InformaticaUCO/simplesamlphp-module-ucowatchdog/blob/main/tests/e2e/sandbox.sh) is a complete example: it fires the module's diagnostics and checks the events that reach a Sentry receiver.
 
 ## Tags
 
@@ -94,7 +115,8 @@ Start it in a step, not as a job `services:` entry: services start before checko
 composer install
 vendor/bin/phpcs && vendor/bin/phpstan && vendor/bin/phpunit
 docker build -t simplesamlphp-sandbox .
-docker run -d -p 8080:80 simplesamlphp-sandbox && ./tests/smoke.sh
+docker run -d --name sandbox -p 8080:80 simplesamlphp-sandbox
+docker exec sandbox smoke
 ```
 
 Coding standards come from [simplesamlphp-test-framework](https://github.com/simplesamlphp/simplesamlphp-test-framework).

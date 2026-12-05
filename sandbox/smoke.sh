@@ -1,12 +1,13 @@
 #!/bin/bash
-# Full SAML login of the local SP against the local IdP: ./tests/smoke.sh [base URL]
+# Full SAML login of the local SP against the local IdP, from inside the container: docker compose exec sandbox smoke
 # SMOKE_USER and SMOKE_PASSWORD pick the user, student by default.
 set -euo pipefail
 
-base="${1:-http://localhost:8080}/simplesaml"
+base="${SSP_BASEURL%/}/simplesaml"
 jar=$(mktemp)
 trap 'rm -f "$jar"' EXIT
-fetch() { curl -fsS -b "$jar" -c "$jar" "$@"; }
+# URLs carry SSP_BASEURL, the address outside the container; Nginx listens on port 80 inside.
+fetch() { curl -fsS --connect-to ::127.0.0.1:80 -b "$jar" -c "$jar" "$@"; }
 field() { sed -n "s/.*name=\"$1\" value=\"\([^\"]*\)\".*/\1/p" | head -1; }
 
 fetch -o /dev/null "$base/module.php/saml/idp/metadata"

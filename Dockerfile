@@ -17,7 +17,8 @@ COPY sandbox/ /sandbox/
 RUN mv /sandbox/php-fpm.conf /usr/local/etc/php-fpm.d/zz-sandbox.conf \
     && rm /etc/nginx/sites-enabled/default \
     && ln -sf /dev/stdout /var/log/nginx/access.log \
-    && ln -sf /dev/stderr /var/log/nginx/error.log
+    && ln -sf /dev/stderr /var/log/nginx/error.log \
+    && ln -s /sandbox/smoke.sh /usr/local/bin/smoke
 
 ENV APP_ENV=dev \
     SSP_BASEURL=http://localhost:8080 \
