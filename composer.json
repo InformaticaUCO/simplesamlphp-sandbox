@@ -1,8 +1,18 @@
 {
   "name": "informaticauco/simplesamlphp-sandbox",
   "description": "Disposable SimpleSAMLphp 2.x node, IdP and SP against itself, for module development and CI",
-  "type": "project",
+  "keywords": [
+    "simplesamlphp",
+    "saml",
+    "docker",
+    "sandbox",
+    "testing"
+  ],
+  "type": "library",
   "license": "EUPL-1.2",
+  "bin": [
+    "bin/sandbox"
+  ],
   "autoload-dev": {
     "psr-4": {
       "Tests\\SimpleSAML\\Sandbox\\": "tests/"

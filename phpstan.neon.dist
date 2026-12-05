@@ -3,3 +3,5 @@ parameters:
     paths:
         - sandbox
         - tests
+    excludePaths:
+        - tests/fixtures/module/vendor (?)

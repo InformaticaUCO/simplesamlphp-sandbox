@@ -1,0 +1,5 @@
+# Added by bin/sandbox when the module has a sandbox/ directory: Docker would otherwise create it empty.
+services:
+  sandbox:
+    volumes:
+      - ./sandbox:/overrides:ro

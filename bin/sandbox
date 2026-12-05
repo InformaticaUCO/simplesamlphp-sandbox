@@ -1,0 +1,61 @@
+#!/bin/bash
+# Runs the module in the current directory in the SimpleSAMLphp sandbox. See the README.
+set -euo pipefail
+
+package=$(dirname "$(dirname "$(realpath "${BASH_SOURCE[0]}")")")
+
+if [[ ! -f composer.json || ! -f vendor/composer/installed.php ]]; then
+    echo "sandbox: run it from the module's root, after composer install" >&2
+    exit 1
+fi
+
+if [[ -z "${SANDBOX_MODULE:-}" ]]; then
+    SANDBOX_MODULE=$(php -r '
+        $c = json_decode(file_get_contents("composer.json"), true);
+        if (($c["type"] ?? "") === "simplesamlphp-module" && preg_match("@/simplesamlphp-module-(.+)$@", $c["name"] ?? "", $m)) {
+            echo $c["extra"]["ssp-mixedcase-module-name"] ?? $m[1];
+        }')
+fi
+if [[ -z "$SANDBOX_MODULE" ]]; then
+    echo "sandbox: composer.json is not a SimpleSAMLphp module; set SANDBOX_MODULE" >&2
+    exit 1
+fi
+
+# The image of this package's version, so composer.lock pins it too.
+version=$(php -r '
+    $i = require "vendor/composer/installed.php";
+    echo $i["versions"]["informaticauco/simplesamlphp-sandbox"]["pretty_version"] ?? "";')
+php_version=${SANDBOX_PHP:-8.4}
+if [[ "$version" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    tag="${BASH_REMATCH[1]}-php$php_version"
+else
+    tag="php$php_version"
+fi
+
+export SANDBOX_MODULE
+export SANDBOX_IMAGE="${SANDBOX_IMAGE:-ghcr.io/informaticauco/simplesamlphp-sandbox:$tag}"
+export SANDBOX_PORT="${SANDBOX_PORT:-8080}"
+export SSP_BASEURL="${SSP_BASEURL:-http://localhost:$SANDBOX_PORT}"
+export SSP_MODULES="${SSP_MODULES:-$SANDBOX_MODULE}"
+
+compose=(docker compose --project-directory "$PWD" -f "$package/resources/compose.yml")
+[[ -d sandbox ]] && compose+=(-f "$package/resources/overrides.yml")
+[[ -f sandbox/compose.yml ]] && compose+=(-f sandbox/compose.yml)
+
+case "${1:-}" in
+    '')
+        echo "usage: sandbox up | smoke | <docker compose command>" >&2
+        exit 1
+        ;;
+    up)
+        [[ $# -gt 1 ]] || set -- up -d --wait
+        "${compose[@]}" "$@"
+        echo "sandbox: $SSP_BASEURL/simplesaml/ ($SANDBOX_IMAGE)" >&2
+        ;;
+    smoke)
+        exec "${compose[@]}" exec -T sandbox smoke
+        ;;
+    *)
+        exec "${compose[@]}" "$@"
+        ;;
+esac

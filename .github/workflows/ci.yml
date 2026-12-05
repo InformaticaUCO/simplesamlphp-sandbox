@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -63,9 +64,23 @@ jobs:
           timeout 120 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" sandbox)" = healthy ]; do sleep 2; done'
           docker exec -e SMOKE_USER=override -e SMOKE_PASSWORD=overridepass sandbox smoke
 
+      - name: Run a module with bin/sandbox
+        if: matrix.php == '8.4'
+        working-directory: tests/fixtures/module
+        env:
+          SANDBOX_IMAGE: sandbox:test
+        run: |
+          docker rm -f sandbox
+          cp -r ../overrides sandbox
+          composer install --no-interaction --no-progress
+          vendor/bin/sandbox up
+          vendor/bin/sandbox smoke
+          vendor/bin/sandbox exec -T -e SMOKE_USER=override -e SMOKE_PASSWORD=overridepass sandbox smoke
+          vendor/bin/sandbox exec -T sandbox test -d /app/vendor/simplesamlphp/simplesamlphp/modules/fixture
+
       - name: Sandbox logs
         if: failure()
-        run: docker logs sandbox
+        run: docker logs sandbox || docker logs module-sandbox-1
 
       - name: SimpleSAMLphp version
         id: ssp
@@ -77,9 +92,10 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/simplesamlphp-sandbox
           flavor: latest=false
           tags: |
-            type=raw,value=php${{ matrix.php }}
-            type=raw,value=ssp${{ steps.ssp.outputs.version }}-php${{ matrix.php }}
-            type=raw,value=latest,enable=${{ matrix.php == '8.4' }}
+            type=raw,value=php${{ matrix.php }},enable={{is_default_branch}}
+            type=raw,value=ssp${{ steps.ssp.outputs.version }}-php${{ matrix.php }},enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ matrix.php == '8.4' && github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}},suffix=-php${{ matrix.php }}
 
       - if: github.event_name == 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
