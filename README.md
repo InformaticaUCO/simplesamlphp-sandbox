@@ -133,7 +133,7 @@ grep -q 'Something the page shows' <<< "$page" || { echo "e2e: admin page not as
 | `php8.3` | Latest build of `main` on PHP 8.3. |
 | `ssp<version>-php<version>` | A given bundled SimpleSAMLphp. Only matters in standalone mode. |
 
-Every image carries a signed build provenance attestation: it was built by this repository's CI, from a given commit. To check it:
+Images from 1.1.0 on carry a signed build provenance attestation: it was built by this repository's CI, from a given commit. 1.0.0 has none. To check it:
 
 ```sh
 gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:latest --repo InformaticaUCO/simplesamlphp-sandbox
@@ -142,8 +142,8 @@ gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:latest 
 For a release, `--source-ref` also requires it to come from that tag:
 
 ```sh
-gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:1.0.0-php8.4 \
-  --repo InformaticaUCO/simplesamlphp-sandbox --source-ref refs/tags/v1.0.0
+gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:1.1.0-php8.4 \
+  --repo InformaticaUCO/simplesamlphp-sandbox --source-ref refs/tags/v1.1.0
 ```
 
 ## Development
