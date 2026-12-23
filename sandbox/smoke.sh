@@ -12,6 +12,13 @@ field() { sed -n "s/.*name=\"$1\" value=\"\([^\"]*\)\".*/\1/p" | head -1; }
 
 fetch -o /dev/null "$base/module.php/saml/idp/metadata"
 
+# Checked without -L: SimpleSAMLphp's next redirect restores the port and would hide a wrong one here.
+for url in "${SSP_BASEURL%/}/" "$base"; do
+    target=$(fetch -o /dev/null -w '%{redirect_url}' "$url")
+    [[ "$target" == "$base/" ]] || { echo "smoke: $url redirects to $target" >&2; exit 1; }
+done
+fetch -o /dev/null "$base/"
+
 # SP -> IdP -> login form.
 return_to="$base/module.php/core/welcome"
 form_url=$(fetch -L -o /dev/null -w '%{url_effective}' -G "$base/module.php/saml/sp/login/default-sp" \
