@@ -3,7 +3,7 @@ services:
   sandbox:
     image: ${SANDBOX_IMAGE}
     ports:
-      - ${SANDBOX_PORT}:80
+      - ${SANDBOX_BIND}:${SANDBOX_PORT}:80
     environment:
       SSP_MODULES: ${SSP_MODULES}
       SSP_BASEURL: ${SSP_BASEURL}

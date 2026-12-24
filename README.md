@@ -7,7 +7,7 @@ A disposable SimpleSAMLphp 2.x node for developing modules and for CI. It acts a
 ## Standalone
 
 ```sh
-docker run --rm -p 8080:80 ghcr.io/informaticauco/simplesamlphp-sandbox
+docker run --rm -p 127.0.0.1:8080:80 ghcr.io/informaticauco/simplesamlphp-sandbox
 ```
 
 Open <http://localhost:8080/simplesaml/>. The admin password is `admin`.
@@ -51,9 +51,22 @@ Template and route changes show up on the next request. Changes to `config/` or 
 | Variable | Default | |
 |---|---|---|
 | `SANDBOX_PORT` | `8080` | Port on the host. `SSP_BASEURL` follows it. |
+| `SANDBOX_BIND` | `127.0.0.1` | Host address the port is published on. `SSP_BASEURL` follows it. |
 | `SANDBOX_PHP` | `8.4` | PHP version of the image. |
 | `SANDBOX_IMAGE` | | Image to run instead, such as one built from this repository. |
 | `SANDBOX_MODULE` | | Module name, if it does not follow from `composer.json`. |
+
+### From another device
+
+The sandbox only answers on the machine it runs on, since its passwords are public. To reach it over Tailscale, and only there:
+
+```sh
+SANDBOX_BIND=$(tailscale ip -4) vendor/bin/sandbox up
+```
+
+It then answers at `http://<tailscale-ip>:8080/simplesaml/`, no longer at `localhost`. To use a MagicDNS name, set `SSP_BASEURL=http://<name>:8080` too.
+
+`SANDBOX_BIND=0.0.0.0` publishes it on every network the machine is on.
 
 ### Overrides
 
@@ -152,7 +165,7 @@ gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:1.1.0-p
 composer install
 vendor/bin/phpcs && vendor/bin/phpstan && vendor/bin/phpunit
 docker build -t simplesamlphp-sandbox .
-docker run -d --name sandbox -p 8080:80 simplesamlphp-sandbox
+docker run -d --name sandbox -p 127.0.0.1:8080:80 simplesamlphp-sandbox
 docker exec sandbox smoke
 ```
 

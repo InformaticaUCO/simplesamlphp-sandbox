@@ -35,7 +35,13 @@ fi
 export SANDBOX_MODULE
 export SANDBOX_IMAGE="${SANDBOX_IMAGE:-ghcr.io/informaticauco/simplesamlphp-sandbox:$tag}"
 export SANDBOX_PORT="${SANDBOX_PORT:-8080}"
-export SSP_BASEURL="${SSP_BASEURL:-http://localhost:$SANDBOX_PORT}"
+export SANDBOX_BIND="${SANDBOX_BIND:-127.0.0.1}"
+# Published on a single address, localhost does not reach it.
+case "$SANDBOX_BIND" in
+    127.0.0.1|0.0.0.0) host=localhost ;;
+    *) host=$SANDBOX_BIND ;;
+esac
+export SSP_BASEURL="${SSP_BASEURL:-http://$host:$SANDBOX_PORT}"
 export SSP_MODULES="${SSP_MODULES:-$SANDBOX_MODULE}"
 
 compose=(docker compose --project-directory "$PWD" -f "$package/resources/compose.yml")
