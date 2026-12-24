@@ -7,7 +7,7 @@ A disposable SimpleSAMLphp 2.x node for developing modules and for CI. It acts a
 ## Standalone
 
 ```sh
-docker run --rm -p 8080:80 ghcr.io/informaticauco/simplesamlphp-sandbox
+docker run --rm -p 127.0.0.1:8080:80 ghcr.io/informaticauco/simplesamlphp-sandbox
 ```
 
 Open <http://localhost:8080/simplesaml/>. The admin password is `admin`.
@@ -46,14 +46,27 @@ Template and route changes show up on the next request. Changes to `config/` or 
 | `SSP_LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `err`. |
 | `SSP_ROOT` | | Path of the SimpleSAMLphp to run, if neither `/app/vendor/simplesamlphp/simplesamlphp` nor the bundled one. |
 
-`vendor/bin/sandbox` also reads:
+`vendor/bin/sandbox up` takes these options, listed by `vendor/bin/sandbox --help`. Each has a variable, for CI or to set it for good:
 
-| Variable | Default | |
-|---|---|---|
-| `SANDBOX_PORT` | `8080` | Port on the host. `SSP_BASEURL` follows it. |
-| `SANDBOX_PHP` | `8.4` | PHP version of the image. |
-| `SANDBOX_IMAGE` | | Image to run instead, such as one built from this repository. |
-| `SANDBOX_MODULE` | | Module name, if it does not follow from `composer.json`. |
+| Option | Variable | Default | |
+|---|---|---|---|
+| `--host` | `SANDBOX_HOST` | `127.0.0.1` | Address on the host. `SSP_BASEURL` follows it. |
+| `--port` | `SANDBOX_PORT` | `8080` | Port on the host. `SSP_BASEURL` follows it. |
+| `--php` | `SANDBOX_PHP` | `8.4` | PHP version of the image. |
+| | `SANDBOX_IMAGE` | | Image to run instead, such as one built from this repository. |
+| | `SANDBOX_MODULE` | | Module name, if it does not follow from `composer.json`. |
+
+### From another device
+
+The sandbox only answers on the machine it runs on, since its passwords are public. To reach it over Tailscale, and only there:
+
+```sh
+vendor/bin/sandbox up --host "$(tailscale ip -4)"
+```
+
+It then answers at `http://<tailscale-ip>:8080/simplesaml/`, no longer at `localhost`. To use a MagicDNS name, set `SSP_BASEURL=http://<name>:8080` too.
+
+`--host 0.0.0.0` publishes it on every network the machine is on.
 
 ### Overrides
 
@@ -66,6 +79,8 @@ Create a `sandbox/` directory in the module with `config/` and `metadata/` subdi
   // overrides/config/config.php
   $config['database.dsn'] = 'mysql:host=mariadb;dbname=dev';
   ```
+
+  Login forms warn that this is a pre-production system. To see them as in production, for a theme for instance, set `$config['production'] = true;`.
 
 - Any other file, such as `module_mymodule.php`, is copied as is.
 
@@ -152,7 +167,7 @@ gh attestation verify oci://ghcr.io/informaticauco/simplesamlphp-sandbox:1.1.0-p
 composer install
 vendor/bin/phpcs && vendor/bin/phpstan && vendor/bin/phpunit
 docker build -t simplesamlphp-sandbox .
-docker run -d --name sandbox -p 8080:80 simplesamlphp-sandbox
+docker run -d --name sandbox -p 127.0.0.1:8080:80 simplesamlphp-sandbox
 docker exec sandbox smoke
 ```
 

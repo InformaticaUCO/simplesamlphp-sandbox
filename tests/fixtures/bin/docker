@@ -1,0 +1,4 @@
+#!/bin/bash
+# Stands in for docker: shows what bin/sandbox would run.
+while [[ "$1" != up ]]; do shift; done
+echo "$* | $SANDBOX_HOST $SANDBOX_PORT $SANDBOX_IMAGE $SSP_BASEURL"
