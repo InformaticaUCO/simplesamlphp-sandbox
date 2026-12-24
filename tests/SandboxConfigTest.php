@@ -84,6 +84,14 @@ final class SandboxConfigTest extends TestCase
     }
 
 
+    public function testLoginFormsWarnThatItIsNotProduction(): void
+    {
+        $config = Configuration::loadFromArray(self::config('config.php'));
+
+        $this->assertFalse($config->getOptionalBoolean('production', true));
+    }
+
+
     public function testSimpleSAMLphpAcceptsTheConfiguration(): void
     {
         putenv('SSP_BASEURL=http://sandbox:9000/');

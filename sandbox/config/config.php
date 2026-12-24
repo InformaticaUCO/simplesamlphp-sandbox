@@ -7,6 +7,7 @@ $modules = array_filter(array_map('trim', explode(',', (string) getenv('SSP_MODU
 
 $config = [
     'baseurlpath' => $baseUrl . '/simplesaml/',
+    'production' => false,
     'secretsalt' => 'simplesamlphp-sandbox-not-a-secret',
     'auth.adminpassword' => (string) getenv('SSP_ADMIN_HASH'),
     'admin.protectindexpage' => false,

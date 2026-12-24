@@ -80,6 +80,8 @@ Create a `sandbox/` directory in the module with `config/` and `metadata/` subdi
   $config['database.dsn'] = 'mysql:host=mariadb;dbname=dev';
   ```
 
+  Login forms warn that this is a pre-production system. To see them as in production, for a theme for instance, set `$config['production'] = true;`.
+
 - Any other file, such as `module_mymodule.php`, is copied as is.
 
 `sandbox/compose.yml`, if it exists, is added to the sandbox's own: for more services or environment variables.
